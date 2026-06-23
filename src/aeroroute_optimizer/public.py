@@ -29,7 +29,10 @@ from aeroroute_optimizer.problem import (
 from aeroroute_optimizer.solver.layered_label_setting import (
     LayeredLabelSettingSolver,
 )
-from aeroroute_optimizer.solver.protocol import SolverSettings
+from aeroroute_optimizer.solver.protocol import (
+    CandidateTrajectory,
+    SolverSettings,
+)
 from aeroroute_optimizer.weather import (
     WindAdjustedSegmentEstimate,
     WindField,
@@ -46,6 +49,7 @@ __all__ = [
     "Transition",
     "AircraftPerformancePort",
     "CuratedPerformance",
+    "CandidateTrajectory",
     "FuelIterationResult",
     "SegmentEstimate",
     "WindVector",
