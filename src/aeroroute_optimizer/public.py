@@ -1,5 +1,9 @@
 """Stable public API for aeroroute-optimizer."""
 
+from aeroroute_optimizer.fuel_iteration import (
+    FuelIterationResult,
+    iterate_trip_fuel,
+)
 from aeroroute_optimizer.geodesy import (
     distance_m,
     initial_bearing_deg,
@@ -35,6 +39,7 @@ __all__ = [
     "Transition",
     "AircraftPerformancePort",
     "CuratedPerformance",
+    "FuelIterationResult",
     "SegmentEstimate",
     "WindVector",
     "along_track_wind_mps",
@@ -42,6 +47,7 @@ __all__ = [
     "distance_m",
     "estimate_still_air_segment",
     "initial_bearing_deg",
+    "iterate_trip_fuel",
     "LayeredLabelSettingSolver",
     "sample_baseline",
     "SolverSettings",

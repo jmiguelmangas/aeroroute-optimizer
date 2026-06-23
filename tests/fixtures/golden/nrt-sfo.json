@@ -1,0 +1,6 @@
+{
+  "algorithm_version": "0.1.0",
+  "origin": [35.772, 140.3929],
+  "destination": [37.6213, -122.379],
+  "expected": { "status": "optimal", "winner_fuel_kg": 25149.389 }
+}

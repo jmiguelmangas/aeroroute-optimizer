@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from time import perf_counter
 
+from aeroroute_optimizer.alternatives import select_diverse_alternatives
 from aeroroute_optimizer.problem import OptimizationProblem
 from aeroroute_optimizer.solver.diagnostics import SolverDiagnostics
 from aeroroute_optimizer.solver.protocol import (
@@ -107,12 +108,13 @@ class LayeredLabelSettingSolver:
             generated,
             round((perf_counter() - started) * 1000),
         )
-        return SolverResult(
-            status,
-            candidates[0] if candidates else None,
-            tuple(candidates[1:3]),
-            diagnostics,
+        winner = candidates[0] if candidates else None
+        alternatives = (
+            select_diverse_alternatives(problem, tuple(candidates[1:]), limit=2)
+            if winner
+            else ()
         )
+        return SolverResult(status, winner, alternatives, diagnostics)
 
 
 def _dominates(left: _Label, right: _Label) -> bool:
