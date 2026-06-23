@@ -1,0 +1,140 @@
+"""Deterministic layered label-setting solver for bounded DAGs."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from time import perf_counter
+
+from aeroroute_optimizer.problem import OptimizationProblem
+from aeroroute_optimizer.solver.diagnostics import SolverDiagnostics
+from aeroroute_optimizer.solver.protocol import (
+    CandidateTrajectory,
+    SolverResult,
+    SolverSettings,
+)
+from aeroroute_optimizer.solver.scoring import score
+
+
+@dataclass(frozen=True, slots=True)
+class _Label:
+    path: tuple[str, ...]
+    distance_m: float
+    time_s: float
+    fuel_kg: float
+
+    def candidate(self, problem: OptimizationProblem) -> CandidateTrajectory:
+        return CandidateTrajectory(
+            self.path,
+            self.distance_m,
+            self.time_s,
+            self.fuel_kg,
+            score(problem, self.distance_m, self.time_s, self.fuel_kg),
+        )
+
+
+class LayeredLabelSettingSolver:
+    implementation = "layered-label-setting"
+    version = "1.0.0"
+
+    def solve(
+        self, problem: OptimizationProblem, settings: SolverSettings
+    ) -> SolverResult:
+        started = perf_counter()
+        labels: dict[str, list[_Label]] = {
+            problem.origin_id: [_Label((problem.origin_id,), 0.0, 0.0, 0.0)]
+        }
+        expanded = pruned = generated = 0
+        termination = "optimal"
+        for node in sorted(
+            problem.nodes, key=lambda item: (item.layer, item.identifier)
+        ):
+            for label in tuple(labels.get(node.identifier, ())):
+                if (
+                    expanded >= settings.max_expanded_labels
+                    or perf_counter() - started >= settings.max_wall_time_s
+                ):
+                    termination = "budget_exhausted"
+                    break
+                expanded += 1
+                for edge in problem.outgoing.get(node.identifier, ()):
+                    generated += 1
+                    next_label = _Label(
+                        label.path + (edge.target_id,),
+                        label.distance_m + edge.distance_m,
+                        label.time_s + edge.time_s,
+                        label.fuel_kg + edge.fuel_kg,
+                    )
+                    bucket = labels.setdefault(edge.target_id, [])
+                    if any(
+                        _dominates(existing, next_label) for existing in bucket
+                    ):
+                        pruned += 1
+                        continue
+                    bucket[:] = [
+                        existing
+                        for existing in bucket
+                        if not _dominates(next_label, existing)
+                    ]
+                    bucket.append(next_label)
+                    bucket.sort(
+                        key=lambda candidate: _label_key(problem, candidate)
+                    )
+                    if len(bucket) > settings.max_labels_per_state:
+                        bucket.pop()
+                        pruned += 1
+            if termination == "budget_exhausted":
+                break
+        candidates = sorted(
+            (
+                label.candidate(problem)
+                for label in labels.get(problem.destination_id, ())
+            ),
+            key=_candidate_key,
+        )
+        if not candidates:
+            status = "infeasible"
+        elif termination == "budget_exhausted":
+            status = "feasible_budget_limited"
+        else:
+            status = "optimal"
+        diagnostics = SolverDiagnostics(
+            self.implementation,
+            self.version,
+            termination if candidates else "no_path",
+            status,
+            expanded,
+            pruned,
+            generated,
+            round((perf_counter() - started) * 1000),
+        )
+        return SolverResult(
+            status,
+            candidates[0] if candidates else None,
+            tuple(candidates[1:3]),
+            diagnostics,
+        )
+
+
+def _dominates(left: _Label, right: _Label) -> bool:
+    return (
+        left.time_s <= right.time_s
+        and left.fuel_kg <= right.fuel_kg
+        and (left.time_s < right.time_s or left.fuel_kg < right.fuel_kg)
+    )
+
+
+def _label_key(
+    problem: OptimizationProblem, label: _Label
+) -> tuple[float, float, float, tuple[str, ...]]:
+    return (
+        score(problem, label.distance_m, label.time_s, label.fuel_kg),
+        label.fuel_kg,
+        label.time_s,
+        label.path,
+    )
+
+
+def _candidate_key(
+    candidate: CandidateTrajectory,
+) -> tuple[float, float, float, tuple[str, ...]]:
+    return candidate.score, candidate.fuel_kg, candidate.time_s, candidate.path
