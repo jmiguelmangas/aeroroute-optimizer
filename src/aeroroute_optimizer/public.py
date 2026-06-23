@@ -30,6 +30,13 @@ from aeroroute_optimizer.solver.layered_label_setting import (
     LayeredLabelSettingSolver,
 )
 from aeroroute_optimizer.solver.protocol import SolverSettings
+from aeroroute_optimizer.weather import (
+    WindAdjustedSegmentEstimate,
+    WindField,
+    WindSample,
+    WindSampleRequest,
+    evaluate_wind_adjusted_segment,
+)
 
 __all__ = [
     "GeoPoint",
@@ -42,10 +49,15 @@ __all__ = [
     "FuelIterationResult",
     "SegmentEstimate",
     "WindVector",
+    "WindAdjustedSegmentEstimate",
+    "WindField",
+    "WindSample",
+    "WindSampleRequest",
     "along_track_wind_mps",
     "build_still_air_lattice",
     "distance_m",
     "estimate_still_air_segment",
+    "evaluate_wind_adjusted_segment",
     "initial_bearing_deg",
     "iterate_trip_fuel",
     "LayeredLabelSettingSolver",
