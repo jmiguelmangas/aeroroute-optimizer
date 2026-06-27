@@ -15,12 +15,14 @@ from aeroroute_optimizer.optimization import (
     optimize_still_air_with_mass_iteration,
 )
 from aeroroute_optimizer.performance import (
+    AircraftMassAssumptions,
     AircraftPerformancePort,
     CuratedPerformance,
     OpenAPPerformance,
     PerformanceProvenance,
     SegmentEstimate,
     TerminalPhaseEstimate,
+    aircraft_mass_assumptions,
     estimate_fixed_terminal_phases,
     estimate_still_air_segment,
 )
@@ -62,6 +64,7 @@ __all__ = [
     "StateNode",
     "Transition",
     "AircraftPerformancePort",
+    "AircraftMassAssumptions",
     "CuratedPerformance",
     "OpenAPPerformance",
     "PerformanceProvenance",
@@ -76,6 +79,7 @@ __all__ = [
     "WindSample",
     "WindSampleRequest",
     "along_track_wind_mps",
+    "aircraft_mass_assumptions",
     "build_still_air_lattice",
     "distance_m",
     "estimate_still_air_segment",

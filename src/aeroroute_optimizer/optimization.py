@@ -12,6 +12,7 @@ from aeroroute_optimizer.models import GeoPoint, OptimizationProfile
 from aeroroute_optimizer.performance import (
     AircraftPerformancePort,
     TerminalPhaseEstimate,
+    aircraft_mass_assumptions,
     estimate_fixed_terminal_phases,
 )
 from aeroroute_optimizer.problem import (
@@ -44,13 +45,29 @@ def optimize_still_air_with_mass_iteration(
     cruise_levels_m: tuple[float, ...],
     profile: OptimizationProfile,
     *,
-    empty_and_payload_mass_kg: float = 50_000.0,
-    reserve_mass_assumption_kg: float = 3_000.0,
-    initial_trip_fuel_kg: float = 7_000.0,
+    empty_and_payload_mass_kg: float | None = None,
+    reserve_mass_assumption_kg: float | None = None,
+    initial_trip_fuel_kg: float | None = None,
     solver_settings: SolverSettings = SolverSettings(),
     wind_field: LayerWindField | None = None,
 ) -> StillAirOptimizationResult:
     """Build and solve repeatedly until the trip-fuel mass input stabilizes."""
+    defaults = aircraft_mass_assumptions(aircraft_type)
+    empty_and_payload_mass_kg = (
+        defaults.empty_and_payload_mass_kg
+        if empty_and_payload_mass_kg is None
+        else empty_and_payload_mass_kg
+    )
+    reserve_mass_assumption_kg = (
+        defaults.reserve_mass_kg
+        if reserve_mass_assumption_kg is None
+        else reserve_mass_assumption_kg
+    )
+    initial_trip_fuel_kg = (
+        defaults.initial_trip_fuel_kg
+        if initial_trip_fuel_kg is None
+        else initial_trip_fuel_kg
+    )
     mass_without_trip_fuel = (
         empty_and_payload_mass_kg + reserve_mass_assumption_kg
     )

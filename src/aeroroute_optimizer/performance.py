@@ -48,6 +48,13 @@ class AircraftProfile:
 
 
 @dataclass(frozen=True, slots=True)
+class AircraftMassAssumptions:
+    empty_and_payload_mass_kg: float
+    reserve_mass_kg: float
+    initial_trip_fuel_kg: float
+
+
+@dataclass(frozen=True, slots=True)
 class SegmentEstimate:
     airborne_time_s: float
     cruise_fuel_kg: float
@@ -90,11 +97,23 @@ class CuratedPerformance:
         "B738": AircraftProfile(
             "B738", 235.0, 0.72, 45_000, 79_000, 8_000, 12_500
         ),
+        "B77W": AircraftProfile(
+            "B77W", 250.0, 2.45, 180_000, 351_000, 8_000, 13_000
+        ),
+        "B788": AircraftProfile(
+            "B788", 250.0, 1.85, 120_000, 228_000, 8_000, 13_000
+        ),
+        "A359": AircraftProfile(
+            "A359", 250.0, 1.95, 140_000, 280_000, 8_000, 13_000
+        ),
+        "A388": AircraftProfile(
+            "A388", 255.0, 3.20, 260_000, 575_000, 8_000, 13_000
+        ),
     }
 
     @property
     def provenance(self) -> PerformanceProvenance:
-        return PerformanceProvenance("curated", "0.1.0")
+        return PerformanceProvenance("curated", "0.2.0")
 
     def supports(self, aircraft_type: str) -> bool:
         return aircraft_type.upper() in self._profiles
@@ -144,6 +163,27 @@ class CuratedPerformance:
         if not profile.minimum_mass_kg <= mass_kg <= profile.maximum_mass_kg:
             raise ValueError("mass is outside the supported profile range")
         return profile
+
+
+_MASS_ASSUMPTIONS = {
+    "A320": AircraftMassAssumptions(50_000, 3_000, 7_000),
+    "B738": AircraftMassAssumptions(50_000, 3_000, 7_000),
+    "B77W": AircraftMassAssumptions(210_000, 10_000, 30_000),
+    "B788": AircraftMassAssumptions(150_000, 8_000, 25_000),
+    "A359": AircraftMassAssumptions(180_000, 9_000, 28_000),
+    "A388": AircraftMassAssumptions(300_000, 12_000, 40_000),
+}
+
+
+def aircraft_mass_assumptions(
+    aircraft_type: str,
+) -> AircraftMassAssumptions:
+    try:
+        return _MASS_ASSUMPTIONS[aircraft_type.upper()]
+    except KeyError as error:
+        raise ValueError(
+            f"unsupported aircraft type: {aircraft_type}"
+        ) from error
 
 
 class _OpenAPFuelFlow(Protocol):

@@ -32,6 +32,24 @@ def test_production_use_case_converges_with_bounded_iterations() -> None:
     )
 
 
+@pytest.mark.parametrize("aircraft_type", ["B77W", "B788", "A359", "A388"])
+def test_widebody_use_cases_converge_with_aircraft_specific_mass(
+    aircraft_type: str,
+) -> None:
+    result = optimize_still_air_with_mass_iteration(
+        GeoPoint(40.4722, -3.5608),
+        GeoPoint(40.6413, -73.7781),
+        CuratedPerformance(),
+        aircraft_type,
+        (10_000.0, 11_000.0),
+        OptimizationProfile.MINIMUM_FUEL,
+    )
+
+    assert result.fuel_iteration.converged
+    assert result.solver_result.winner is not None
+    assert result.fuel_iteration.initial_mass_kg > 100_000
+
+
 def test_representative_mass_decreases_monotonically_by_layer() -> None:
     result = _result()
     masses_by_layer = [

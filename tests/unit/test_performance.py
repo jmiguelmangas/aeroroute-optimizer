@@ -3,6 +3,7 @@ import pytest
 from aeroroute_optimizer.performance import (
     CuratedPerformance,
     OpenAPPerformance,
+    aircraft_mass_assumptions,
     estimate_fixed_terminal_phases,
     estimate_still_air_segment,
 )
@@ -11,7 +12,14 @@ from aeroroute_optimizer.units import m_to_ft, mps_to_kt
 
 class FakeOpenAPFuelFlow:
     def __init__(self, aircraft_type: str) -> None:
-        if aircraft_type not in {"A320", "B738"}:
+        if aircraft_type not in {
+            "A320",
+            "B738",
+            "B77W",
+            "B788",
+            "A359",
+            "A388",
+        }:
             raise ValueError("unsupported")
         self.calls: list[dict[str, object]] = []
 
@@ -20,13 +28,44 @@ class FakeOpenAPFuelFlow:
         return 0.71
 
 
-def test_curated_profile_returns_positive_finite_outputs() -> None:
+@pytest.mark.parametrize(
+    ("aircraft_type", "mass_kg"),
+    [
+        ("A320", 65_000),
+        ("B738", 65_000),
+        ("B77W", 290_000),
+        ("B788", 205_000),
+        ("A359", 245_000),
+        ("A388", 400_000),
+    ],
+)
+def test_curated_profile_returns_positive_finite_outputs(
+    aircraft_type: str, mass_kg: float
+) -> None:
     performance = CuratedPerformance()
-    tas = performance.cruise_tas_mps("A320", 10_500, 65_000)
-    flow = performance.fuel_flow_kg_s("A320", 10_500, tas, 65_000)
+    tas = performance.cruise_tas_mps(aircraft_type, 10_500, mass_kg)
+    flow = performance.fuel_flow_kg_s(
+        aircraft_type, 10_500, tas, mass_kg
+    )
 
     assert tas > 0
     assert flow > 0
+
+
+@pytest.mark.parametrize("aircraft_type", ["B77W", "B788", "A359", "A388"])
+def test_widebody_mass_assumptions_fit_supported_profile(
+    aircraft_type: str,
+) -> None:
+    assumptions = aircraft_mass_assumptions(aircraft_type)
+    initial_mass = (
+        assumptions.empty_and_payload_mass_kg
+        + assumptions.reserve_mass_kg
+        + assumptions.initial_trip_fuel_kg
+    )
+
+    assert CuratedPerformance().cruise_tas_mps(
+        aircraft_type, 10_500, initial_mass
+    ) > 0
 
 
 def test_still_air_segment_has_transparent_fuel_breakdown() -> None:
