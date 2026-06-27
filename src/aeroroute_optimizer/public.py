@@ -13,7 +13,11 @@ from aeroroute_optimizer.models import GeoPoint, OptimizationProfile, WindVector
 from aeroroute_optimizer.performance import (
     AircraftPerformancePort,
     CuratedPerformance,
+    OpenAPPerformance,
+    PerformanceProvenance,
     SegmentEstimate,
+    TerminalPhaseEstimate,
+    estimate_fixed_terminal_phases,
     estimate_still_air_segment,
 )
 from aeroroute_optimizer.physics import (
@@ -49,9 +53,12 @@ __all__ = [
     "Transition",
     "AircraftPerformancePort",
     "CuratedPerformance",
+    "OpenAPPerformance",
+    "PerformanceProvenance",
     "CandidateTrajectory",
     "FuelIterationResult",
     "SegmentEstimate",
+    "TerminalPhaseEstimate",
     "WindVector",
     "WindAdjustedSegmentEstimate",
     "WindField",
@@ -61,6 +68,7 @@ __all__ = [
     "build_still_air_lattice",
     "distance_m",
     "estimate_still_air_segment",
+    "estimate_fixed_terminal_phases",
     "evaluate_wind_adjusted_segment",
     "initial_bearing_deg",
     "iterate_trip_fuel",
