@@ -9,7 +9,7 @@ from aeroroute_optimizer.solver.protocol import (
     SolverResult,
     SolverSettings,
 )
-from aeroroute_optimizer.solver.scoring import score
+from aeroroute_optimizer.solver.scoring import score_breakdown
 
 
 class ExhaustiveSmallGraphSolver:
@@ -33,13 +33,15 @@ class ExhaustiveSmallGraphSolver:
                 return
             expanded += 1
             if path[-1] == problem.destination_id:
+                breakdown = score_breakdown(problem, distance, time_s, fuel)
                 paths.append(
                     CandidateTrajectory(
                         path,
                         distance,
                         time_s,
                         fuel,
-                        score(problem, distance, time_s, fuel),
+                        breakdown.total_score,
+                        breakdown,
                     )
                 )
                 return

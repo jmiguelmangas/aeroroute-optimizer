@@ -7,6 +7,7 @@ from typing import Protocol
 
 from aeroroute_optimizer.problem import OptimizationProblem
 from aeroroute_optimizer.solver.diagnostics import SolverDiagnostics
+from aeroroute_optimizer.solver.scoring import ObjectiveBreakdown
 
 
 @dataclass(frozen=True, slots=True)
@@ -24,6 +25,7 @@ class CandidateTrajectory:
     time_s: float
     fuel_kg: float
     score: float
+    objective_breakdown: ObjectiveBreakdown | None = None
 
 
 @dataclass(frozen=True, slots=True)

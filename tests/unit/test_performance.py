@@ -83,6 +83,7 @@ def test_fixed_terminal_phases_are_explicit_and_deterministic() -> None:
     assert estimate.climb_time_s == 1_200
     assert estimate.descent_time_s == 900
     assert estimate.total_time_s == 2_100
+    assert estimate.total_distance_m == 270_000
     assert estimate.climb_fuel_kg > estimate.descent_fuel_kg > 0
     assert estimate.total_fuel_kg == pytest.approx(
         estimate.climb_fuel_kg + estimate.descent_fuel_kg

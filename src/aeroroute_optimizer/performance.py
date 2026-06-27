@@ -60,10 +60,16 @@ class SegmentEstimate:
 
 @dataclass(frozen=True, slots=True)
 class TerminalPhaseEstimate:
+    climb_distance_m: float
     climb_time_s: float
     climb_fuel_kg: float
+    descent_distance_m: float
     descent_time_s: float
     descent_fuel_kg: float
+
+    @property
+    def total_distance_m(self) -> float:
+        return self.climb_distance_m + self.descent_distance_m
 
     @property
     def total_time_s(self) -> float:
@@ -237,8 +243,10 @@ def estimate_fixed_terminal_phases(
     climb_time_s = 1_200.0
     descent_time_s = 900.0
     return TerminalPhaseEstimate(
+        climb_distance_m=150_000.0,
         climb_time_s=climb_time_s,
         climb_fuel_kg=climb_time_s * cruise_flow * 1.15,
+        descent_distance_m=120_000.0,
         descent_time_s=descent_time_s,
         descent_fuel_kg=descent_time_s * cruise_flow * 0.45,
     )

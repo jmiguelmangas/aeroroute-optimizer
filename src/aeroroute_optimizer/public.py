@@ -10,6 +10,10 @@ from aeroroute_optimizer.geodesy import (
     sample_baseline,
 )
 from aeroroute_optimizer.models import GeoPoint, OptimizationProfile, WindVector
+from aeroroute_optimizer.optimization import (
+    StillAirOptimizationResult,
+    optimize_still_air_with_mass_iteration,
+)
 from aeroroute_optimizer.performance import (
     AircraftPerformancePort,
     CuratedPerformance,
@@ -37,6 +41,10 @@ from aeroroute_optimizer.solver.protocol import (
     CandidateTrajectory,
     SolverSettings,
 )
+from aeroroute_optimizer.solver.scoring import (
+    ObjectiveBreakdown,
+    score_breakdown,
+)
 from aeroroute_optimizer.weather import (
     WindAdjustedSegmentEstimate,
     WindField,
@@ -49,6 +57,7 @@ __all__ = [
     "GeoPoint",
     "OptimizationProfile",
     "OptimizationProblem",
+    "ObjectiveBreakdown",
     "StateNode",
     "Transition",
     "AircraftPerformancePort",
@@ -74,6 +83,9 @@ __all__ = [
     "iterate_trip_fuel",
     "LayeredLabelSettingSolver",
     "sample_baseline",
+    "score_breakdown",
     "SolverSettings",
+    "StillAirOptimizationResult",
     "wind_from_direction",
+    "optimize_still_air_with_mass_iteration",
 ]

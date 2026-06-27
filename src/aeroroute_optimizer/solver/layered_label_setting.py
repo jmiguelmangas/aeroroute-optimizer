@@ -13,7 +13,7 @@ from aeroroute_optimizer.solver.protocol import (
     SolverResult,
     SolverSettings,
 )
-from aeroroute_optimizer.solver.scoring import score
+from aeroroute_optimizer.solver.scoring import score, score_breakdown
 
 
 @dataclass(frozen=True, slots=True)
@@ -24,12 +24,16 @@ class _Label:
     fuel_kg: float
 
     def candidate(self, problem: OptimizationProblem) -> CandidateTrajectory:
+        breakdown = score_breakdown(
+            problem, self.distance_m, self.time_s, self.fuel_kg
+        )
         return CandidateTrajectory(
             self.path,
             self.distance_m,
             self.time_s,
             self.fuel_kg,
-            score(problem, self.distance_m, self.time_s, self.fuel_kg),
+            breakdown.total_score,
+            breakdown,
         )
 
 

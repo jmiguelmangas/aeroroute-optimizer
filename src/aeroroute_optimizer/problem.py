@@ -33,6 +33,7 @@ class Transition:
     time_s: float
     fuel_kg: float
     maneuver_penalty: float = 0.0
+    representative_mass_kg: float | None = None
 
     def __post_init__(self) -> None:
         values = (
@@ -48,6 +49,11 @@ class Transition:
                 "transition distance/time must be positive and fuel "
                 "non-negative"
             )
+        if self.representative_mass_kg is not None and (
+            not math.isfinite(self.representative_mass_kg)
+            or self.representative_mass_kg <= 0
+        ):
+            raise ValueError("representative mass must be positive and finite")
 
 
 @dataclass(frozen=True, slots=True)
@@ -61,6 +67,10 @@ class OptimizationProblem:
     baseline_distance_m: float
     baseline_time_s: float
     baseline_fuel_kg: float
+    initial_mass_kg: float | None = None
+    fixed_phase_time_s: float = 0.0
+    fixed_phase_fuel_kg: float = 0.0
+    mass_assumption_fuel_kg: float = 0.0
 
     def __post_init__(self) -> None:
         if (
@@ -69,6 +79,16 @@ class OptimizationProblem:
             or self.baseline_fuel_kg <= 0
         ):
             raise ValueError("baseline metrics must be positive")
+        if self.initial_mass_kg is not None and self.initial_mass_kg <= 0:
+            raise ValueError("initial mass must be positive")
+        if min(
+            self.fixed_phase_time_s,
+            self.fixed_phase_fuel_kg,
+            self.mass_assumption_fuel_kg,
+        ) < 0:
+            raise ValueError(
+                "phase and mass-assumption values cannot be negative"
+            )
         node_ids = {node.identifier for node in self.nodes}
         if len(node_ids) != len(self.nodes):
             raise ValueError("node identifiers must be unique")
@@ -118,6 +138,10 @@ def build_still_air_lattice(
     layers: int = 6,
     max_offset_step_m: float = 100_000.0,
     profile: OptimizationProfile = OptimizationProfile.BALANCED,
+    trip_fuel_assumption_kg: float = 0.0,
+    fixed_phase_time_s: float = 0.0,
+    fixed_phase_fuel_kg: float = 0.0,
+    mass_assumption_fuel_kg: float = 0.0,
 ) -> OptimizationProblem:
     if origin == destination:
         raise ValueError("origin and destination must be distinct")
@@ -125,6 +149,13 @@ def build_still_air_lattice(
         raise ValueError(
             "lattice requires layers, cruise levels, and baseline offset"
         )
+    if min(
+        trip_fuel_assumption_kg,
+        fixed_phase_time_s,
+        fixed_phase_fuel_kg,
+        mass_assumption_fuel_kg,
+    ) < 0:
+        raise ValueError("fuel and phase assumptions cannot be negative")
     baseline = sample_baseline(origin, destination, layers)
     baseline_distance = distance_m(origin, destination)
     nodes: list[StateNode] = []
@@ -169,20 +200,35 @@ def build_still_air_lattice(
             ):
                 continue
             segment_distance = distance_m(source.point, target.point)
+            representative_mass_kg = mass_kg - (
+                trip_fuel_assumption_kg * source.layer / layers
+            )
             tas_mps = performance.cruise_tas_mps(
-                aircraft_type, source.altitude_m, mass_kg
+                aircraft_type, source.altitude_m, representative_mass_kg
             )
             time_s = segment_distance / tas_mps
             flow = performance.fuel_flow_kg_s(
-                aircraft_type, source.altitude_m, tas_mps, mass_kg
+                aircraft_type,
+                source.altitude_m,
+                tas_mps,
+                representative_mass_kg,
             )
+            phase_time = 0.0
+            phase_fuel = 0.0
+            if source.layer == 0:
+                phase_time += fixed_phase_time_s / 2
+                phase_fuel += fixed_phase_fuel_kg / 2
+            if target.layer == layers:
+                phase_time += fixed_phase_time_s / 2
+                phase_fuel += fixed_phase_fuel_kg / 2
             transitions.append(
                 Transition(
                     source.identifier,
                     target.identifier,
                     segment_distance,
-                    time_s,
-                    time_s * flow,
+                    time_s + phase_time,
+                    time_s * flow + phase_fuel,
+                    representative_mass_kg=representative_mass_kg,
                 )
             )
     origin_id = next(node.identifier for node in nodes if node.layer == 0)
@@ -198,15 +244,23 @@ def build_still_air_lattice(
     baseline_fuel = 0.0
     for source, target in zip(baseline_nodes, baseline_nodes[1:]):
         segment_distance = distance_m(source.point, target.point)
+        representative_mass_kg = mass_kg - (
+            trip_fuel_assumption_kg * source.layer / layers
+        )
         tas_mps = performance.cruise_tas_mps(
-            aircraft_type, source.altitude_m, mass_kg
+            aircraft_type, source.altitude_m, representative_mass_kg
         )
         baseline_time += segment_distance / tas_mps
         baseline_fuel += (
             segment_distance / tas_mps
         ) * performance.fuel_flow_kg_s(
-            aircraft_type, source.altitude_m, tas_mps, mass_kg
+            aircraft_type,
+            source.altitude_m,
+            tas_mps,
+            representative_mass_kg,
         )
+    baseline_time += fixed_phase_time_s
+    baseline_fuel += fixed_phase_fuel_kg
     return OptimizationProblem(
         algorithm_version="0.1.0",
         profile=profile,
@@ -221,4 +275,8 @@ def build_still_air_lattice(
         baseline_distance_m=baseline_distance,
         baseline_time_s=baseline_time,
         baseline_fuel_kg=baseline_fuel,
+        initial_mass_kg=mass_kg,
+        fixed_phase_time_s=fixed_phase_time_s,
+        fixed_phase_fuel_kg=fixed_phase_fuel_kg,
+        mass_assumption_fuel_kg=mass_assumption_fuel_kg,
     )
