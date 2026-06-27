@@ -29,6 +29,7 @@ from aeroroute_optimizer.physics import (
     wind_from_direction,
 )
 from aeroroute_optimizer.problem import (
+    LayerWindField,
     OptimizationProblem,
     StateNode,
     Transition,
@@ -70,6 +71,7 @@ __all__ = [
     "TerminalPhaseEstimate",
     "WindVector",
     "WindAdjustedSegmentEstimate",
+    "LayerWindField",
     "WindField",
     "WindSample",
     "WindSampleRequest",

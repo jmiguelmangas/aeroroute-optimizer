@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+from collections.abc import Callable
 from dataclasses import dataclass
 
 from geographiclib.geodesic import Geodesic
@@ -12,8 +13,11 @@ from aeroroute_optimizer.geodesy import (
     initial_bearing_deg,
     sample_baseline,
 )
-from aeroroute_optimizer.models import GeoPoint, OptimizationProfile
+from aeroroute_optimizer.models import GeoPoint, OptimizationProfile, WindVector
 from aeroroute_optimizer.performance import AircraftPerformancePort
+from aeroroute_optimizer.physics import along_track_wind_mps
+
+LayerWindField = Callable[[GeoPoint, float, int], WindVector]
 
 
 @dataclass(frozen=True, slots=True)
@@ -34,6 +38,7 @@ class Transition:
     fuel_kg: float
     maneuver_penalty: float = 0.0
     representative_mass_kg: float | None = None
+    tailwind_mps: float = 0.0
 
     def __post_init__(self) -> None:
         values = (
@@ -41,6 +46,7 @@ class Transition:
             self.time_s,
             self.fuel_kg,
             self.maneuver_penalty,
+            self.tailwind_mps,
         )
         if not all(math.isfinite(value) for value in values):
             raise ValueError("transition values must be finite")
@@ -142,6 +148,8 @@ def build_still_air_lattice(
     fixed_phase_time_s: float = 0.0,
     fixed_phase_fuel_kg: float = 0.0,
     mass_assumption_fuel_kg: float = 0.0,
+    wind_field: LayerWindField | None = None,
+    minimum_ground_speed_mps: float = 60.0,
 ) -> OptimizationProblem:
     if origin == destination:
         raise ValueError("origin and destination must be distinct")
@@ -156,6 +164,10 @@ def build_still_air_lattice(
         mass_assumption_fuel_kg,
     ) < 0:
         raise ValueError("fuel and phase assumptions cannot be negative")
+    if not math.isfinite(minimum_ground_speed_mps) or (
+        minimum_ground_speed_mps <= 0
+    ):
+        raise ValueError("minimum ground speed must be positive and finite")
     baseline = sample_baseline(origin, destination, layers)
     baseline_distance = distance_m(origin, destination)
     nodes: list[StateNode] = []
@@ -206,7 +218,13 @@ def build_still_air_lattice(
             tas_mps = performance.cruise_tas_mps(
                 aircraft_type, source.altitude_m, representative_mass_kg
             )
-            time_s = segment_distance / tas_mps
+            tailwind_mps = _tailwind_for_segment(
+                wind_field, source, target
+            )
+            ground_speed_mps = max(
+                minimum_ground_speed_mps, tas_mps + tailwind_mps
+            )
+            time_s = segment_distance / ground_speed_mps
             flow = performance.fuel_flow_kg_s(
                 aircraft_type,
                 source.altitude_m,
@@ -229,6 +247,7 @@ def build_still_air_lattice(
                     time_s + phase_time,
                     time_s * flow + phase_fuel,
                     representative_mass_kg=representative_mass_kg,
+                    tailwind_mps=tailwind_mps,
                 )
             )
     origin_id = next(node.identifier for node in nodes if node.layer == 0)
@@ -250,9 +269,13 @@ def build_still_air_lattice(
         tas_mps = performance.cruise_tas_mps(
             aircraft_type, source.altitude_m, representative_mass_kg
         )
-        baseline_time += segment_distance / tas_mps
+        tailwind_mps = _tailwind_for_segment(wind_field, source, target)
+        ground_speed_mps = max(
+            minimum_ground_speed_mps, tas_mps + tailwind_mps
+        )
+        baseline_time += segment_distance / ground_speed_mps
         baseline_fuel += (
-            segment_distance / tas_mps
+            segment_distance / ground_speed_mps
         ) * performance.fuel_flow_kg_s(
             aircraft_type,
             source.altitude_m,
@@ -280,3 +303,30 @@ def build_still_air_lattice(
         fixed_phase_fuel_kg=fixed_phase_fuel_kg,
         mass_assumption_fuel_kg=mass_assumption_fuel_kg,
     )
+
+
+def _tailwind_for_segment(
+    wind_field: LayerWindField | None,
+    source: StateNode,
+    target: StateNode,
+) -> float:
+    if wind_field is None:
+        return 0.0
+    inverse = Geodesic.WGS84.Inverse(
+        source.point.latitude_deg,
+        source.point.longitude_deg,
+        target.point.latitude_deg,
+        target.point.longitude_deg,
+    )
+    midpoint = Geodesic.WGS84.Direct(
+        source.point.latitude_deg,
+        source.point.longitude_deg,
+        inverse["azi1"],
+        inverse["s12"] / 2,
+    )
+    vector = wind_field(
+        GeoPoint(midpoint["lat2"], midpoint["lon2"]),
+        source.altitude_m,
+        source.layer,
+    )
+    return along_track_wind_mps(vector, inverse["azi1"])

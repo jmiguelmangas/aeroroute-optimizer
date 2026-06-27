@@ -15,6 +15,7 @@ from aeroroute_optimizer.performance import (
     estimate_fixed_terminal_phases,
 )
 from aeroroute_optimizer.problem import (
+    LayerWindField,
     OptimizationProblem,
     build_still_air_lattice,
 )
@@ -47,6 +48,7 @@ def optimize_still_air_with_mass_iteration(
     reserve_mass_assumption_kg: float = 3_000.0,
     initial_trip_fuel_kg: float = 7_000.0,
     solver_settings: SolverSettings = SolverSettings(),
+    wind_field: LayerWindField | None = None,
 ) -> StillAirOptimizationResult:
     """Build and solve repeatedly until the trip-fuel mass input stabilizes."""
     mass_without_trip_fuel = (
@@ -77,6 +79,7 @@ def optimize_still_air_with_mass_iteration(
             fixed_phase_time_s=phases.total_time_s,
             fixed_phase_fuel_kg=phases.total_fuel_kg,
             mass_assumption_fuel_kg=reserve_mass_assumption_kg,
+            wind_field=wind_field,
         )
         result = LayeredLabelSettingSolver().solve(problem, solver_settings)
         if result.winner is None:
