@@ -4,6 +4,13 @@ from aeroroute_optimizer.fuel_iteration import (
     FuelIterationResult,
     iterate_trip_fuel,
 )
+from aeroroute_optimizer.fuel_plan import (
+    FuelPlan,
+    FuelPlanningAssumptions,
+    FuelPolicy,
+    build_fuel_plan,
+    fuel_planning_assumptions,
+)
 from aeroroute_optimizer.geodesy import (
     distance_m,
     initial_bearing_deg,
@@ -70,6 +77,9 @@ __all__ = [
     "PerformanceProvenance",
     "CandidateTrajectory",
     "FuelIterationResult",
+    "FuelPlan",
+    "FuelPlanningAssumptions",
+    "FuelPolicy",
     "SegmentEstimate",
     "TerminalPhaseEstimate",
     "WindVector",
@@ -81,10 +91,12 @@ __all__ = [
     "along_track_wind_mps",
     "aircraft_mass_assumptions",
     "build_still_air_lattice",
+    "build_fuel_plan",
     "distance_m",
     "estimate_still_air_segment",
     "estimate_fixed_terminal_phases",
     "evaluate_wind_adjusted_segment",
+    "fuel_planning_assumptions",
     "initial_bearing_deg",
     "iterate_trip_fuel",
     "LayeredLabelSettingSolver",
