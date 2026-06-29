@@ -85,6 +85,7 @@ def test_supported_aircraft_have_planning_assumptions(
 ) -> None:
     assumptions = fuel_planning_assumptions(aircraft_type)
 
+    assert assumptions.operating_empty_mass_kg > 40_000
     assert assumptions.taxi_fuel_kg > 0
     assert assumptions.holding_fuel_flow_kg_s > 0
     assert assumptions.minimum_runway_length_ft >= 7_000

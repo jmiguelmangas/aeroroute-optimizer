@@ -46,18 +46,19 @@ class FuelPlan:
 
 @dataclass(frozen=True, slots=True)
 class FuelPlanningAssumptions:
+    operating_empty_mass_kg: float
     taxi_fuel_kg: float
     holding_fuel_flow_kg_s: float
     minimum_runway_length_ft: float
 
 
 _PLANNING_ASSUMPTIONS = {
-    "A320": FuelPlanningAssumptions(250.0, 0.45, 7_000.0),
-    "B738": FuelPlanningAssumptions(270.0, 0.48, 7_000.0),
-    "B77W": FuelPlanningAssumptions(800.0, 1.55, 9_500.0),
-    "B788": FuelPlanningAssumptions(650.0, 1.20, 8_500.0),
-    "A359": FuelPlanningAssumptions(700.0, 1.30, 8_500.0),
-    "A388": FuelPlanningAssumptions(1_100.0, 2.10, 9_500.0),
+    "A320": FuelPlanningAssumptions(42_000.0, 250.0, 0.45, 7_000.0),
+    "B738": FuelPlanningAssumptions(41_500.0, 270.0, 0.48, 7_000.0),
+    "B77W": FuelPlanningAssumptions(168_000.0, 800.0, 1.55, 9_500.0),
+    "B788": FuelPlanningAssumptions(120_000.0, 650.0, 1.20, 8_500.0),
+    "A359": FuelPlanningAssumptions(142_000.0, 700.0, 1.30, 8_500.0),
+    "A388": FuelPlanningAssumptions(277_000.0, 1_100.0, 2.10, 9_500.0),
 }
 
 
