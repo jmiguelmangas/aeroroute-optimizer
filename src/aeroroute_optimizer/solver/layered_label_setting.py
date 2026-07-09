@@ -45,6 +45,11 @@ class LayeredLabelSettingSolver:
         self, problem: OptimizationProblem, settings: SolverSettings
     ) -> SolverResult:
         started = perf_counter()
+        # problem.outgoing rebuilds and re-sorts the entire adjacency map on
+        # every access; it's a plain @property (the frozen+slots dataclass
+        # can't use functools.cached_property), so compute it once here
+        # rather than once per label expansion.
+        outgoing = problem.outgoing
         labels: dict[str, list[_Label]] = {
             problem.origin_id: [_Label((problem.origin_id,), 0.0, 0.0, 0.0)]
         }
@@ -61,7 +66,7 @@ class LayeredLabelSettingSolver:
                     termination = "budget_exhausted"
                     break
                 expanded += 1
-                for edge in problem.outgoing.get(node.identifier, ()):
+                for edge in outgoing.get(node.identifier, ()):
                     generated += 1
                     next_label = _Label(
                         label.path + (edge.target_id,),

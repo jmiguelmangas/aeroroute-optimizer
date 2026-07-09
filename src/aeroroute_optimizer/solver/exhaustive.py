@@ -20,6 +20,7 @@ class ExhaustiveSmallGraphSolver:
         self, problem: OptimizationProblem, settings: SolverSettings
     ) -> SolverResult:
         started = perf_counter()
+        outgoing = problem.outgoing
         paths: list[CandidateTrajectory] = []
         expanded = generated = 0
         exhausted = False
@@ -45,7 +46,7 @@ class ExhaustiveSmallGraphSolver:
                     )
                 )
                 return
-            for edge in problem.outgoing.get(path[-1], ()):
+            for edge in outgoing.get(path[-1], ()):
                 generated += 1
                 visit(
                     path + (edge.target_id,),
