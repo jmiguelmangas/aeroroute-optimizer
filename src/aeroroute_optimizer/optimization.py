@@ -116,8 +116,9 @@ def optimize_still_air_with_mass_iteration(
     problem, solver_result, phases = build_and_solve(
         fuel_iteration.initial_mass_kg
     )
+    # algorithm_version is metadata only -- the solver never reads it, so
+    # re-solving after this replace() would be a deterministic no-op.
     problem = replace(problem, algorithm_version="0.2.0")
-    solver_result = LayeredLabelSettingSolver().solve(problem, solver_settings)
     return StillAirOptimizationResult(
         problem=problem,
         solver_result=solver_result,
