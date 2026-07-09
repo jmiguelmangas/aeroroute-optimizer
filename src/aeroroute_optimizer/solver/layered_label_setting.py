@@ -127,10 +127,23 @@ class LayeredLabelSettingSolver:
 
 
 def _dominates(left: _Label, right: _Label) -> bool:
+    # Score is a non-negative-weighted sum of fuel_delta, time_delta, and
+    # route_extension (solver/scoring.py), and route_extension is
+    # max(0, distance - baseline) / baseline -- monotonically non-decreasing
+    # in distance. So a label can only be safely pruned as dominated if it is
+    # no worse on distance too, not just time and fuel: a shorter-but-
+    # slightly-slower-or-thirstier label can still win on total score once
+    # the (small, but nonzero) extension weight is counted, and a two-
+    # criteria check would prune it incorrectly.
     return (
-        left.time_s <= right.time_s
+        left.distance_m <= right.distance_m
+        and left.time_s <= right.time_s
         and left.fuel_kg <= right.fuel_kg
-        and (left.time_s < right.time_s or left.fuel_kg < right.fuel_kg)
+        and (
+            left.distance_m < right.distance_m
+            or left.time_s < right.time_s
+            or left.fuel_kg < right.fuel_kg
+        )
     )
 
 
